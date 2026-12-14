@@ -209,7 +209,7 @@ main{width:100%;min-width:0;margin:0;padding:.85rem 0 2.2rem}
 #theme{display:inline-flex;align-items:center;gap:.4rem}
 .studio-hero h1{letter-spacing:-.061em}
 @media(max-width:25rem){.hero-inner{padding:.92rem 1rem}.studio-hero h1{font-size:2.5rem}.studio-hero p{margin-bottom:.82rem}}
-@media(min-width:66rem){.planner-fields{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:66rem){.planner-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:49rem) and (max-width:65.99rem){.planner-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .release-notice:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:.65rem;color:var(--text);background:var(--panel-2);border:1px solid var(--line);border-radius:.75rem;width:min(100% - 1.25rem,88rem);margin:.5rem auto 0;padding:.4rem .6rem;font-size:.88rem}
 .release-notice button{flex:none}

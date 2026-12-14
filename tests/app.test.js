@@ -92,3 +92,24 @@ test('planner honors 1–7 workouts while preserving earlier sessions in the sam
  assert.throws(()=>generatePlan({count:'8'}),RangeError);
  assert.throws(()=>generatePlan({count:'0'}),RangeError);
 });
+
+test('exercise count is exact, unique per session, and independent of workout count',async()=>{
+ const {plannerOptions,generatePlan}=await import('../src/planner.js');
+ for(const {id:split} of plannerOptions.split)for(const {id:equipment} of plannerOptions.equipment)for(const {id:minutes} of plannerOptions.minutes)for(const {id:goal} of plannerOptions.goal){
+  for(let count=1;count<=7;count++)for(let exerciseCount=2;exerciseCount<=6;exerciseCount++){
+   const p=generatePlan({split,equipment,minutes,goal,count,exerciseCount});
+   assert.equal(p.days.length,count);
+   for(const d of p.days){
+    assert.equal(new Set(d.moves.map(m=>m.id)).size,exerciseCount);
+    for(const m of d.moves){
+     const eq=byId[m.id]?.equipment;
+     assert.ok(eq,m.id);
+     if(equipment==='bodyweight')assert.equal(eq,'Bodyweight',m.id);
+     if(equipment==='dumbbells')assert.ok(['Bodyweight','Dumbbell'].includes(eq),m.id);
+    }
+   }
+  }
+ }
+ assert.match(generatePlan({split:'ppl',minutes:30,exerciseCount:6}).description,/may run longer/);
+ assert.throws(()=>generatePlan({exerciseCount:7}),RangeError);
+});

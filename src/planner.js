@@ -5,6 +5,7 @@ export const plannerOptions = {
   equipment: options([['gym','Full gym'],['dumbbells','Dumbbells'],['bodyweight','Bodyweight (no bar)']]),
   minutes: options([['30','30 minutes'],['45','45 minutes'],['60','60 minutes']]),
   goal: options([['strength','Get stronger'],['muscle','Build muscle']]),
+  exerciseCount: options([['default','Match session time'],...Array.from({length:5},(_,i)=>[String(i+2),(i+2)+' exercises'])]),
   count: options([['default','Match my split'],...Array.from({length:7},(_,i)=>[String(i+1),(i+1)+' workout'+(i===0?'':'s')])]),
 };
 const catalog = new Map(exercises.map(e=>[e.id,e]));
@@ -28,11 +29,28 @@ const menus = {
     core:['Plank','Reverse_Crunch'],
   },
 };
+const extras={
+ gym:{
+  push:['Barbell_Incline_Bench_Press_-_Medium_Grip','Cable_Rope_Overhead_Triceps_Extension'],
+  pull:['Seated_Cable_Rows','Dumbbell_Shrug'],
+  legs:['Leg_Extensions','Barbell_Walking_Lunge'],
+ },
+ dumbbells:{
+  push:['Push-Up_Wide','Tricep_Dumbbell_Kickback'],
+  pull:['Hammer_Curls','Dumbbell_Shrug'],
+  legs:['Dumbbell_Rear_Lunge','Glute_Kickback'],
+ },
+ bodyweight:{
+  push:['Push-Up_Wide','Plank'],
+  pull:['Dead_Bug','Lower_Back_Curl'],
+  legs:['Bodyweight_Walking_Lunge','Glute_Kickback'],
+ },
+};
 const unique = (items) => [...new Set(items)];
 const valid = (key,v) => plannerOptions[key].some(({id})=>id===v);
-export function generatePlan({split='full-body',equipment='gym',minutes='45',goal='strength',count='default'} = {}) {
-  minutes=String(minutes); count=String(count);
-  for (const [key,value] of Object.entries({split,equipment,minutes,goal,count})) if (!valid(key,value)) throw new RangeError('Unknown '+key+': '+value);
+export function generatePlan({split='full-body',equipment='gym',minutes='45',goal='strength',count='default',exerciseCount='default'} = {}) {
+  minutes=String(minutes); count=String(count); exerciseCount=String(exerciseCount);
+  for (const [key,value] of Object.entries({split,equipment,minutes,goal,count,exerciseCount})) if (!valid(key,value)) throw new RangeError('Unknown '+key+': '+value);
   const {push:p,pull:b,legs:l,core:c}=menus[equipment];
   const pullingLabel=equipment==='bodyweight'?'Posterior chain & core':'Pull';
   const dayRows = {
@@ -46,13 +64,21 @@ export function generatePlan({split='full-body',equipment='gym',minutes='45',goa
       ['Full body C',[l[1],p[0],b[0],l[2],c[0],b[2]]],
     ],
   }[split];
-  const limit={'30':3,'45':4,'60':6}[minutes];
+  const timedLimit={'30':3,'45':4,'60':6}[minutes];
+  const limit=exerciseCount==='default'?timedLimit:Number(exerciseCount);
+  const extrasByDay=extras[equipment];
+  function supplement(base,index){
+    if(split==='ppl')return [extrasByDay.push,extrasByDay.pull,extrasByDay.legs][index%3];
+    if(split==='upper-lower')return base.startsWith('Upper')?[...extrasByDay.push,...extrasByDay.pull]:[...extrasByDay.legs,...c];
+    return [...extrasByDay.legs,...extrasByDay.push,...extrasByDay.pull,...c];
+  }
   const total=count==='default'?dayRows.length:Number(count);
   const days=Array.from({length:total},(_,index)=>{
     const [base,ids]=dayRows[index%dayRows.length];
     const round=Math.floor(index/dayRows.length);
     const name=round?base+' '+(round+1):base;
-    const [lead,...rest]=unique(ids).filter(Boolean);
+    const selection=exerciseCount==='default'?ids:[...ids,...supplement(base,index)];
+    const [lead,...rest]=unique(selection).filter(Boolean);
     const shift=rest.length?round%rest.length:0;
     return {name,moves:[lead,...rest.slice(shift),...rest.slice(0,shift)].slice(0,limit).map((id,i)=>{
     const e=catalog.get(id); if (!e) throw new Error('Planner exercise missing: '+id);
@@ -66,6 +92,7 @@ export function generatePlan({split='full-body',equipment='gym',minutes='45',goa
   const label=(key,value)=>plannerOptions[key].find(x=>x.id===value).label;
   const caveat=equipment==='bodyweight'?' No bar, bench, or weights required. The posterior-chain work is not a substitute for loaded rows or pull-ups.':' Start with a load you can control with 2 to 3 good reps left.';
   const goalNote=goal==='strength'?' Rest longer after the first lifts, and use strict technique.':' Keep the reps controlled and gradually add reps or load over time.';
+  const target=exerciseCount==='default'?'':(limit+' exercises per workout. ')+(limit>timedLimit?'This may run longer than your time target. ':'');
   const rotation=total<dayRows.length&&split!=='full-body'?' This is a partial split; continue with the next session when you train again.':'';
-  return {name:label('split',split)+' · '+(goal==='strength'?'Strength':'Muscle gain'),description:total+' workout'+(total===1?'':'s')+' · '+label('equipment',equipment)+' · about '+minutes+' min per session. Schedule the sessions at your own pace and warm up first.'+rotation+goalNote+caveat,days};
+  return {name:label('split',split)+' · '+(goal==='strength'?'Strength':'Muscle gain'),description:total+' workout'+(total===1?'':'s')+' · '+label('equipment',equipment)+' · about '+minutes+' min per session. Schedule the sessions at your own pace and warm up first. '+target+rotation.trimStart()+goalNote+caveat,days};
 }
