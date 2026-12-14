@@ -5,6 +5,7 @@ import {exercises} from '../src/catalog.js';
 import {programs} from '../src/programs.js';
 import {anatomy} from '../src/anatomy.js';
 import {demo} from '../src/demo.js';
+import {formGuide} from '../src/form.js';
 import {videos} from '../src/videos.js';
 const byId=Object.fromEntries(exercises.map(e=>[e.id,e]));
 const movement={id:'Pushups',sets:2,reps:10,weight:50,unit:'reps',entries:[{reps:10,weight:40},{reps:8,weight:50}]};
@@ -13,6 +14,12 @@ test('catalog contains unique usable text entries and no unlicensed media',()=>{
  assert.ok(exercises.length>=200);
  assert.equal(new Set(exercises.map(x=>x.id)).size,exercises.length);
  for(const e of exercises){assert.ok(e.steps.length>=2&&e.groups.length&&e.equipment&&e.difficulty&&e.objective);assert.ok(!('images'in e))}
+});
+test('PPL is a three-day template with distinct workouts',()=>{
+ const p=programs.find(z=>z.id==='ppl');
+ assert.deepEqual(p.days.map(d=>d.name),['PPL · Push','PPL · Pull','PPL · Legs']);
+ assert.ok(p.days.every(d=>d.moves.length>=4));
+ assert.equal(new Set(p.days.flatMap(d=>d.moves.map(m=>m.id))).size,12);
 });
 test('every program ID exists in catalog',()=>{for(const p of programs)for(const s of p.days)for(const x of s.moves)assert.ok(byId[x.id],x.id)});
 test('both anatomy views are distinct and select multiple muscles',()=>{
@@ -24,6 +31,12 @@ test('movement demos are original or have an HTTPS attributable video',()=>{
  assert.match(demo(byId.Pushups),/<svg/);
  assert.equal(demo({id:'unknown',name:'No animation available'}),'');
  for(const [id,v] of Object.entries(videos)){assert.ok(byId[id]); assert.ok(v.author&&v.licenseUrl.startsWith('https://'));assert.ok(v.url.startsWith('https://'));assert.equal(v.license,'CC BY-SA 4.0')}
+});
+test('static form figures cover staple lifts and retain an honest fallback',()=>{
+ for(const id of ['Dumbbell_Bench_Press','Wide-Grip_Lat_Pulldown','Seated_Cable_Rows','Barbell_Squat','Romanian_Deadlift']){
+  const guide=formGuide(byId[id]);assert.match(guide,/<figure/);assert.match(guide,/<svg/);assert.match(guide,/<figcaption>/);assert.doesNotMatch(guide,/<animate/);
+ }
+ assert.equal(formGuide({name:'Unknown exercise'}),'');
 });
 test('calendar uses a Monday week across month and year boundaries',()=>{
  assert.deepEqual(week('2027-01-01'),['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);assert.equal(offsetDate('2028-02-28',1),'2028-02-29');

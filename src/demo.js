@@ -38,7 +38,7 @@ const paint=(a,b,type,moving)=>{
  const equipment=(['squat','bar','benchbar','hand'].includes(type))?line(p=>{const n=type==='squat'?1:4;return [x(p,n)-10,y(p,n),x(p,n)+10,y(p,n)];},'#f4bd65',7):'';
  return `<g stroke-linecap="round"><path d="M28 178H219" stroke="#345567"/>${type==='benchbar'?'<path d="M94 151H179 M107 151V178 M161 151V178" stroke="#55768b" stroke-width="4"/>':''}${type==='pull'?'<path d="M83 19H160" stroke="#f4bd65" stroke-width="5"/>':''}${type==='step'?'<path d="M162 177V146H210V177" fill="none" stroke="#55768b" stroke-width="4"/>':''}${arm}${leg}${seg(1,2,'#75dbc6',11)}${seg(1,3)}${seg(3,4)}${seg(2,5)}${seg(5,6)}${(type==='calf')?line(p=>[x(p,6),y(p,6),135,175]):''}${type==='rope'?'<path d="M151 96Q220 131 154 174" fill="none" stroke="#f4bd65" stroke-width="2" stroke-dasharray="4 4"/>':''}${circle(0,10,'#d8f7f0')}${[1,2,3,5].map(i=>circle(i,3.1,'#d8f7f0')).join('')}${equipment}</g>`;
 };
-export function demo(exercise){
+export function demo(exercise,{staticOnly=false}={}){
  const name=String(exercise?.name??'').trim().toLowerCase();
  const record=specs.find(([match])=>match.test(name));
  if(!record)return '';
@@ -47,6 +47,6 @@ export function demo(exercise){
  const type=gear==='squat'&&!/barbell|dumbbell|goblet/.test(name)?null:gear;
  const a=parse(start),b=end?parse(end):null;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- if(b&&reduced)return `<svg viewBox="0 0 496 207" width="100%" role="img" aria-label="Original start and end position diagrams"><rect width="496" height="207" rx="14" fill="#122433"/><text x="15" y="198" fill="white" font-size="12">START</text><text x="266" y="198" fill="white" font-size="12">END</text>${paint(a,null,type,false)}<g transform="translate(248 0)">${paint(b,null,type,false)}</g></svg>`;
- return `<svg viewBox="0 0 248 190" width="100%" role="img" aria-label="Original simplified movement diagram"><rect width="248" height="190" rx="14" fill="#122433"/>${paint(a,b,type,true)}</svg>`;
+ if(b&&(reduced||staticOnly))return `<svg viewBox="0 0 496 207" width="100%" role="img" aria-label="Original start and end position diagrams"><rect width="496" height="207" rx="14" fill="#122433"/><text x="15" y="198" fill="white" font-size="12">START</text><text x="266" y="198" fill="white" font-size="12">END</text>${paint(a,null,type,false)}<g transform="translate(248 0)">${paint(b,null,type,false)}</g></svg>`;
+ return `<svg viewBox="0 0 248 190" width="100%" role="img" aria-label="Original simplified movement diagram"><rect width="248" height="190" rx="14" fill="#122433"/>${paint(a,b,type,!staticOnly)}</svg>`;
 }
