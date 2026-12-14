@@ -1,0 +1,11 @@
+import {cp,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+await rm('dist',{recursive:true,force:true}); await mkdir('dist');
+for(const x of ['index.html','manifest.webmanifest','src','icons']) await cp(x,'dist/'+x,{recursive:true});
+const list = ['index.html','manifest.webmanifest',...(await readdir('dist/src')).map(x=>'src/'+x),...(await readdir('dist/icons')).map(x=>'icons/'+x)];
+const hash=createHash('sha256');
+for(const f of list) hash.update(await readFile('dist/'+f));
+const version=hash.digest('hex').slice(0,12);
+await writeFile('dist/sw.js', (await readFile('sw.template.js','utf8')).replace('__VERSION__',version).replace('__FILES__',JSON.stringify(['./',...list.map(x=>'./'+x)])));
+await writeFile('dist/.nojekyll','');
+console.log('MuscleAtlas build '+version+': '+list.length+' offline assets');
