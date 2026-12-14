@@ -1,6 +1,6 @@
 # MuscleAtlas
 
-An installable, mobile-first training atlas, written in standards-based ES modules, HTML, CSS and SVG. The Workouts tab includes a Push/Pull/Legs starter that saves three separately editable sessions. Selected exercises have side-by-side technique reference poses. No third-party runtime dependency, backend, sign-in, ads or tracking. The deployment pipeline builds and tests on GitHub Actions.
+An installable, mobile-first training atlas, written in standards-based ES modules, HTML, CSS and SVG. The Workouts tab generates editable plans by split, goal, available equipment and session length; Programs also includes fixed templates. Selected exercises have side-by-side technique reference poses. No third-party runtime dependency, backend, sign-in, ads or tracking. The deployment pipeline builds and tests on GitHub Actions.
 
 ## Local development
 

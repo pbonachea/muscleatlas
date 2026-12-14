@@ -54,3 +54,26 @@ test('actual set loads drive volume, statistics and previous comparison',()=>{
  assert.equal(a.sessions,2);assert.equal(a.sets,4);assert.equal(a.totalVolume,1760);assert.equal(a.records[0].maxLoad,60);assert.equal(a.records[0].maxReps,10);assert.equal(a.records[0].previous.weight,50);
  assert.equal(volume([{sets:3,reps:60,weight:10,unit:'sec'}]),0);
 });
+
+test('personalized plans cover all 54 selectable combinations and use matching equipment',async()=>{
+ const {plannerOptions,generatePlan}=await import('../src/planner.js');
+ let samples=0;
+ for(const {id:split} of plannerOptions.split)for(const {id:equipment} of plannerOptions.equipment)for(const {id:minutes} of plannerOptions.minutes)for(const {id:goal} of plannerOptions.goal){
+  samples++;
+  const p=generatePlan({split,equipment,minutes,goal});
+  assert.deepEqual(p,generatePlan({split,equipment,minutes,goal}));
+  assert.equal(p.days.length,split==='upper-lower'?4:3);
+  assert.ok(p.days.every(d=>d.moves.length>=3));
+  for(const m of p.days.flatMap(d=>d.moves)){
+   const eq=byId[m.id]?.equipment;
+   assert.ok(eq,m.id);
+   if(equipment==='bodyweight')assert.equal(eq,'Bodyweight',m.id);
+   if(equipment==='dumbbells')assert.ok(['Bodyweight','Dumbbell'].includes(eq),m.id);
+  }
+ }
+ assert.equal(samples,54);
+ const short=generatePlan({split:'ppl',equipment:'gym',minutes:'30',goal:'muscle'});
+ const long=generatePlan({split:'ppl',equipment:'gym',minutes:'60',goal:'muscle'});
+ const setCount=p=>p.days.flatMap(d=>d.moves).reduce((n,m)=>n+m.sets,0);
+ assert.ok(setCount(long)>setCount(short));
+});
