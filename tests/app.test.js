@@ -77,3 +77,18 @@ test('personalized plans cover all 54 selectable combinations and use matching e
  const setCount=p=>p.days.flatMap(d=>d.moves).reduce((n,m)=>n+m.sets,0);
  assert.ok(setCount(long)>setCount(short));
 });
+
+test('planner honors 1–7 workouts while preserving earlier sessions in the same split',async()=>{
+ const {plannerOptions,generatePlan}=await import('../src/planner.js');
+ for(const {id:split} of plannerOptions.split)for(const {id:equipment} of plannerOptions.equipment)for(const {id:minutes} of plannerOptions.minutes)for(const {id:goal} of plannerOptions.goal){
+  const prefs={split,equipment,minutes,goal};
+  const seven=generatePlan({...prefs,count:7});
+  assert.equal(seven.days.length,7);
+  assert.equal(new Set(seven.days.map(d=>d.name)).size,7);
+  for(let count=1;count<7;count++)assert.deepEqual(generatePlan({...prefs,count}).days,seven.days.slice(0,count));
+  const auto=generatePlan(prefs);
+  assert.deepEqual(auto.days,seven.days.slice(0,split==='upper-lower'?4:3));
+ }
+ assert.throws(()=>generatePlan({count:'8'}),RangeError);
+ assert.throws(()=>generatePlan({count:'0'}),RangeError);
+});

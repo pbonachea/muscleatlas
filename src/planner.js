@@ -5,6 +5,7 @@ export const plannerOptions = {
   equipment: options([['gym','Full gym'],['dumbbells','Dumbbells'],['bodyweight','Bodyweight (no bar)']]),
   minutes: options([['30','30 minutes'],['45','45 minutes'],['60','60 minutes']]),
   goal: options([['strength','Get stronger'],['muscle','Build muscle']]),
+  count: options([['default','Match my split'],...Array.from({length:7},(_,i)=>[String(i+1),(i+1)+' workout'+(i===0?'':'s')])]),
 };
 const catalog = new Map(exercises.map(e=>[e.id,e]));
 const menus = {
@@ -29,9 +30,9 @@ const menus = {
 };
 const unique = (items) => [...new Set(items)];
 const valid = (key,v) => plannerOptions[key].some(({id})=>id===v);
-export function generatePlan({split='full-body',equipment='gym',minutes='45',goal='strength'} = {}) {
-  minutes=String(minutes);
-  for (const [key,value] of Object.entries({split,equipment,minutes,goal})) if (!valid(key,value)) throw new RangeError('Unknown '+key+': '+value);
+export function generatePlan({split='full-body',equipment='gym',minutes='45',goal='strength',count='default'} = {}) {
+  minutes=String(minutes); count=String(count);
+  for (const [key,value] of Object.entries({split,equipment,minutes,goal,count})) if (!valid(key,value)) throw new RangeError('Unknown '+key+': '+value);
   const {push:p,pull:b,legs:l,core:c}=menus[equipment];
   const pullingLabel=equipment==='bodyweight'?'Posterior chain & core':'Pull';
   const dayRows = {
@@ -46,16 +47,25 @@ export function generatePlan({split='full-body',equipment='gym',minutes='45',goa
     ],
   }[split];
   const limit={'30':3,'45':4,'60':6}[minutes];
-  const days=dayRows.map(([name,ids])=>({name,moves:unique(ids).filter(Boolean).slice(0,limit).map((id,i)=>{
+  const total=count==='default'?dayRows.length:Number(count);
+  const days=Array.from({length:total},(_,index)=>{
+    const [base,ids]=dayRows[index%dayRows.length];
+    const round=Math.floor(index/dayRows.length);
+    const name=round?base+' '+(round+1):base;
+    const [lead,...rest]=unique(ids).filter(Boolean);
+    const shift=rest.length?round%rest.length:0;
+    return {name,moves:[lead,...rest.slice(shift),...rest.slice(0,shift)].slice(0,limit).map((id,i)=>{
     const e=catalog.get(id); if (!e) throw new Error('Planner exercise missing: '+id);
     const isTimed=id==='Plank';
     const weighted=e.equipment!=='Bodyweight';
     const heavy=goal==='strength' && weighted && i<2;
     const sets=minutes==='30'?2:minutes==='60' && i<2?4:3;
     return {id,sets,reps:isTimed?(goal==='strength'?25:35):heavy?5:goal==='muscle'?12:8,weight:0,unit:isTimed?'sec':'reps'};
-  })}));
+    })};
+  });
   const label=(key,value)=>plannerOptions[key].find(x=>x.id===value).label;
   const caveat=equipment==='bodyweight'?' No bar, bench, or weights required. The posterior-chain work is not a substitute for loaded rows or pull-ups.':' Start with a load you can control with 2 to 3 good reps left.';
   const goalNote=goal==='strength'?' Rest longer after the first lifts, and use strict technique.':' Keep the reps controlled and gradually add reps or load over time.';
-  return {name:label('split',split)+' · '+(goal==='strength'?'Strength':'Muscle gain'),description:label('equipment',equipment)+' · about '+minutes+' min per session. Spread sessions through the week and warm up first.'+goalNote+caveat,days};
+  const rotation=total<dayRows.length&&split!=='full-body'?' This is a partial split; continue with the next session when you train again.':'';
+  return {name:label('split',split)+' · '+(goal==='strength'?'Strength':'Muscle gain'),description:total+' workout'+(total===1?'':'s')+' · '+label('equipment',equipment)+' · about '+minutes+' min per session. Schedule the sessions at your own pace and warm up first.'+rotation+goalNote+caveat,days};
 }
