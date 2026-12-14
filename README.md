@@ -14,7 +14,7 @@ The `.github/workflows/pages.yml` workflow tests and creates the deploy artifact
 
 Workout plans, actual sets, preferences and history are local to the current browser origin. No cloud sync. Export a JSON backup in Settings before clearing storage, changing browsers or moving to a new hosting URL. Import validates the schema and asks before replacing the current database. Plan loads and record loads are in pounds. Repetitions and timed sets are kept separate. Load volume is the sum of each recorded set’s reps × external weight. It excludes timed holds and unweighted training. It is not a complete measure of training stimulus.
 
-The application shell, catalog, anatomy and original animations cache after first successful online use. Licensed third-party videos are streamed and need an internet connection. Exercise records without a verified animation/video show written instruction only. See [catalog and media attribution](docs/CATALOG.md).
+The application shell, catalog, anatomy and original animations cache after first successful online use. Release-specific asset paths prevent an older active worker from serving stale scripts after an online reload. A waiting worker offers an explicit Reload app control so draft edits are never interrupted by an automatic refresh. Licensed third-party videos are streamed and need an internet connection. Exercise records without a verified animation/video show written instruction only. See [catalog and media attribution](docs/CATALOG.md).
 
 ## Maintenance
 

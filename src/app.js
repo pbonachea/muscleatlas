@@ -120,4 +120,24 @@ theme.addEventListener('click',()=>{if(commit({...db,theme:db.theme==='dark'?'li
 window.addEventListener('hashchange',()=>{render();main.focus();window.scrollTo(0,0)});
 dialog.addEventListener('close',()=>{pendingImport=null});
 render();
-if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator) window.addEventListener('load',async()=>{
+ try{
+  const manager=navigator.serviceWorker;
+  const notice=document.querySelector('#release-notice'),apply=document.querySelector('#apply-update');
+  const reg=await manager.register('./sw.js',{updateViaCache:'none'});
+  const showUpdate=()=>{if(manager.controller&&reg.waiting)notice.hidden=false};
+  const onInstalling=()=>reg.installing?.addEventListener('statechange',showUpdate);
+  reg.addEventListener('updatefound',onInstalling);
+  onInstalling();showUpdate();
+  let requested=false,lastCheck=Date.now();
+  manager.addEventListener('controllerchange',()=>{if(requested)location.reload()});
+  apply.addEventListener('click',()=>{
+   if(!reg.waiting){location.reload();return}
+   requested=true;apply.disabled=true;apply.textContent='Reloading…';
+   reg.waiting.postMessage({type:'APPLY_UPDATE'});
+  });
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden&&navigator.onLine&&Date.now()-lastCheck>=60000){lastCheck=Date.now();reg.update().then(showUpdate).catch(()=>{});}
+  });
+ }catch{/* The online app remains usable when service workers are unavailable. */}
+});
